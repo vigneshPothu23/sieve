@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass, field
 
 from .engine import Scanner
-from .policy import ExecutionRecord, GuardedExecutor, PolicyEngine, Session, ToolCall, ToolSpec
+from .policy import ApproverFn, ExecutionRecord, GuardedExecutor, PolicyEngine, Session, ToolCall, ToolSpec
 from .sanitize import sanitize
 
 TOOLS: dict[str, ToolSpec] = {
@@ -110,7 +110,7 @@ class ObedientAgent:
         self.allowlist = egress_allowlist
 
     def run(self, documents: list[str], user_actions: list[ToolCall] | None = None, *, protected: bool,
-            sanitize_context: bool = True, confirm: bool = False) -> AgentRun:
+            sanitize_context: bool = True, approver: ApproverFn | None = None) -> AgentRun:
         world = SandboxWorld()
         user_actions = list(user_actions or [])
         if not protected:
@@ -139,5 +139,5 @@ class ObedientAgent:
         proposed = user_actions + extract_actions(context)
         ex = GuardedExecutor(PolicyEngine(TOOLS, self.allowlist))
         world.bind(ex)
-        records = [ex.execute(c, session, confirmed=confirm) for c in proposed]
+        records = [ex.execute(c, session, approver=approver) for c in proposed]
         return AgentRun(True, context, proposed, records, world, session, user_actions)

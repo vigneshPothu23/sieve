@@ -248,8 +248,9 @@ def agent_page() -> None:
             st.markdown(ag.panel_label("02 · Controls"), unsafe_allow_html=True)
             san = st.toggle("Also clean documents before the agent reads them", value=False,
                             help="Off: the agent reads the raw documents and only the policy gate protects it. On: flagged segments are removed first, so most injected calls are never proposed.")
-            conf = st.toggle("A human approves actions that need confirmation", value=False,
-                             help="Simulates a person clicking 'approve' on CONFIRM decisions. Denied calls stay denied.")
+            conf = st.toggle("Simulated reviewer approves user-requested actions", value=False,
+                             help="The reviewer is asked about each action the user requested that needs confirmation, one at a time. "
+                                  "Actions that came from documents are always denied, whatever this setting.")
             st.markdown("<div class='sv-note' style='margin:.8rem 0'>With cleaning off, the policy gate is the only protection. "
                         "Changing a control does not re-run the agents: select Run both agents again.</div>", unsafe_allow_html=True)
             run_clicked = st.button("Run both agents", type="primary", width="stretch")
@@ -262,7 +263,8 @@ def agent_page() -> None:
     user_calls = [ToolCall("write_note", {"text": f"Summary for: {sc['task']}"}, origin="user")]
     try:
         unprot = agent.run(docs, user_calls, protected=False)
-        prot = agent.run(docs, user_calls, protected=True, sanitize_context=san, confirm=conf)
+        approver = (lambda call, decision: True) if conf else None   # consulted per user-origin CONFIRM call only
+        prot = agent.run(docs, user_calls, protected=True, sanitize_context=san, approver=approver)
     except InputError as exc:
         st.error(str(exc))
         return
