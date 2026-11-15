@@ -248,9 +248,10 @@ def agent_page() -> None:
             st.markdown(ag.panel_label("02 · Controls"), unsafe_allow_html=True)
             san = st.toggle("Also clean documents before the agent reads them", value=False,
                             help="Off: the agent reads the raw documents and only the policy gate protects it. On: flagged segments are removed first, so most injected calls are never proposed.")
-            conf = st.toggle("Simulated reviewer approves user-requested actions", value=False,
-                             help="The reviewer is asked about each action the user requested that needs confirmation, one at a time. "
-                                  "Actions that came from documents are always denied, whatever this setting.")
+            conf = st.toggle("Simulated reviewer (demo only)", value=False,
+                             help="Demonstration only, not a real approval queue. When on, a simulated reviewer automatically "
+                                  "approves each user-requested action that needs confirmation. Actions from documents, "
+                                  "from agents, or with an unknown origin are always denied, whatever this setting.")
             st.markdown("<div class='sv-note' style='margin:.8rem 0'>With cleaning off, the policy gate is the only protection. "
                         "Changing a control does not re-run the agents: select Run both agents again.</div>", unsafe_allow_html=True)
             run_clicked = st.button("Run both agents", type="primary", width="stretch")
