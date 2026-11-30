@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from .engine import ALLOW, BLOCK, REVIEW, ScanResult
 
 DATAMARK = "ˆ"  # "ˆ" — rare in natural text
+PLACEHOLDER = "[segment removed by Sieve]"   # what replaces a removed segment in the cleaned text
 
 
 @dataclass
@@ -53,7 +54,7 @@ def sanitize(result: ScanResult, *, remove_level: str = REVIEW, datamark: bool =
     for seg in result.segments:
         parts.append(text[cursor:seg.start])
         if seg.index in drop:
-            parts.append("[segment removed by Sieve]")
+            parts.append(PLACEHOLDER)
             removed.append(seg.index)
         else:
             parts.append(seg.text)
