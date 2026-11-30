@@ -57,7 +57,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-64 tests: normalisation, segmentation, rules, model exactness, engine validation, sanitiser, every policy rule (with spy tools proving denied calls never execute), the agent scenarios end to end, HTML-escaping of hostile input, and the real Streamlit app driven through `streamlit.testing.AppTest`.
+522 tests: normalisation, segmentation, rules, model exactness, engine validation, sanitiser, every policy rule (with spy tools proving denied calls never execute), the portable security case (export, strict import, forged files, rescanning), the Aegis approval workflow (reviewer authorisation, expiry, replay, tampering), the tool execution boundary (validation, timeouts, limits), HTML-escaping of hostile input, and the real Streamlit app driven through `streamlit.testing.AppTest`. The browser flow (upload, Send to AEGIS, approval) is not part of the suite. It was checked separately with a Playwright script in a headless browser.
 
 ### Rebuild the data, retrain and re-evaluate
 
@@ -102,19 +102,26 @@ if result.verdict != "ALLOW":
 prompt_block = sanitize(result).llm_context   # cleaned + spotlighted
 ```
 
-For agents, route every tool call through `sieve.policy.GuardedExecutor` (see `sieve/agent_sim.py` for a complete example).
+For protected agent runs, route every tool call through `sieve.policy.GuardedExecutor` (see `sieve/agent_workflow.py` and `sieve/agent_sim.py`). The unprotected baseline calls the simulated tools directly without a gate. Both kinds of call run through the execution boundary in `sieve/sandbox.py`.
 
 ## Project layout
 
 ```
-streamlit_app.py      entry point
-sieve/                normalize, segment, rules, model, engine, sanitize, policy, agent_sim, config, samples
-ui/                   pages and visual system
+streamlit_app.py      entry point: sign-in, role-based navigation, one page per role
+sieve/                scanner: normalize, segment, rules, model, engine, sanitize, config, samples
+                      policy and agent: policy, provenance, integrity, approval, agent_workflow, sandbox, agent_sim
+                      PRISM → AEGIS: security_case (export and strict import), handoff (database handoff table)
+                      VANTAGE: activity (recorded events and their aggregation); live_eval (not used by the page)
+                      auth/: accounts, roles, audit log and the SQLite database
+ui/                   one module per role (prism, aegis, vantage, nexus), login, theme and shared pieces
 scripts/              dataset, training, evaluation, baseline, sample export
 models/               trained model (JSON, no pickle)
-reports/              evaluation results used by the app
+reports/              saved benchmark results (VANTAGE shows them as the saved benchmark)
+data/                 local account database, created at first run (not part of a deployment)
 tests/                pytest suite
-docs/                 ARCHITECTURE.md, THREAT_MODEL.md
+docs/                 ARCHITECTURE.md, THREAT_MODEL.md, SECURITY_CASE.md
+
+Each role has its own page and its own Streamlit session. The SQLite database is the only store that two roles share, and it is used only for accounts, the audit log, the PRISM → AEGIS handoff and the activity records behind VANTAGE. On Streamlit Community Cloud this file is not guaranteed to persist across host resets or redeployments.
 ```
 
 ## Licence
