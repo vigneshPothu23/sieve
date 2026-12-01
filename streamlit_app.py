@@ -29,7 +29,6 @@ from sieve.auth import (  # noqa: E402
     ROLE_DESCRIPTIONS,
     ROLE_LABELS,
     authenticate,
-    change_password,
     create_user,
     get_audit_events,
     has_module_access,
@@ -93,27 +92,6 @@ def login_screen() -> None:
                 else:
                     st.session_state["sieve_user"] = user
                     st.rerun()
-
-
-def password_change_screen(user: dict) -> None:
-    st.title("Set your new password")
-    st.info("For account security, you must replace your temporary password before continuing.")
-    with st.form("first_password_change"):
-        new_password = st.text_input("New password", type="password")
-        confirm = st.text_input("Confirm new password", type="password")
-        submitted = st.form_submit_button("Update password", type="primary")
-    if submitted:
-        if new_password != confirm:
-            st.error("The passwords do not match.")
-        else:
-            try:
-                change_password(user["username"], new_password)
-                user["must_change_password"] = False
-                st.session_state["sieve_user"] = user
-                st.success("Password updated.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
 
 
 def admin_page() -> None:
@@ -181,13 +159,13 @@ def admin_page() -> None:
                     options=["inspect", "firewall", "evaluation"],
                     format_func=lambda value: f"{ROLE_LABELS[value]} — {ROLE_DESCRIPTIONS[value]}",
                 )
-                temporary_password = st.text_input("Temporary password (minimum 12 characters)", type="password")
+                password = st.text_input("Password (minimum 12 characters)", type="password")
                 submitted = st.form_submit_button("+ Create account", type="primary", width="stretch")
-            st.caption("The user must change the temporary password at first sign-in.")
+            st.caption("Give the user this password through a secure channel. They sign in with it directly.")
             if submitted:
                 try:
-                    create_user(username, display_name, role, temporary_password)
-                    st.session_state["nexus_flash"] = f"Account '{username}' created. The user must change the temporary password at first login."
+                    create_user(username, display_name, role, password)
+                    st.session_state["nexus_flash"] = f"Account '{username}' created. The user can sign in with the password you set."
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
@@ -197,10 +175,6 @@ def main() -> None:
     user = st.session_state.get("sieve_user")
     if not user:
         login_screen()
-        return
-
-    if user.get("must_change_password"):
-        password_change_screen(user)
         return
 
     role = user["role"]

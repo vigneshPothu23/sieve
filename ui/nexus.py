@@ -149,14 +149,13 @@ def account_card(item: dict) -> str:
     label = esc(ROLE_LABELS.get(role, role))
     description = esc(ROLE_DESCRIPTIONS.get(role, ""))
     status = '<span class="sv-pill ok">Active</span>' if item["is_active"] else '<span class="sv-pill">Inactive</span>'
-    reset = '<span class="sv-pill warn">Password change due</span>' if item["must_change_password"] else ""
     last_login = esc(item["last_login"] or "Never")
     return (
         "<div>"
         f'<div class="sv-acct-name">{esc(item["display_name"])}</div>'
         f'<div class="sv-acct-user">{esc(item["username"])}</div>'
         f'<div class="sv-acct-meta">Workspace: <b>{label}</b> ({description})<br>Last login: {last_login}</div>'
-        f'<div class="sv-pills">{status}{reset}</div>'
+        f'<div class="sv-pills">{status}</div>'
         "</div>"
     )
 
